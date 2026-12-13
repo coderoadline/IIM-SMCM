@@ -19,7 +19,8 @@ class ImageNet(DatasetBase):
         self.dataset_dir = imagenet_image_root(root)
         images_dir = os.path.join(self.dataset_dir, "images")
         self.image_dir = images_dir if os.path.isdir(images_dir) else self.dataset_dir
-        cache_dir = os.path.join(root, "agent_data", "iim-baseline", "imagenet")
+        cache_key = os.path.relpath(self.dataset_dir, root).replace(os.sep, "_")
+        cache_dir = os.path.join(root, "agent_data", "iim-baseline", cache_key)
         if not os.path.isdir(os.path.join(self.dataset_dir, "split_fewshot")):
             self.split_fewshot_dir = os.path.join(cache_dir, "split_fewshot")
         else:
