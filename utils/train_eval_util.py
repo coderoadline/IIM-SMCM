@@ -97,22 +97,13 @@ def set_ood_loader_ImageNet(args, out_dataset, preprocess=None):
         normalize
     ])
     if out_dataset == 'iNaturalist':
-        dataset_dir = os.path.join(args.root, 'iNaturalist')
-        image_dir = os.path.join(dataset_dir, 'images')
-        if os.path.isdir(image_dir):
-            dataset_dir = image_dir
+        dataset_dir = _resolve_ood_image_root(args.root, 'iNaturalist')
         testsetout = datasets.ImageFolder(root=dataset_dir, transform=preprocess)
     elif out_dataset == 'SUN':
-        dataset_dir = os.path.join(args.root, 'SUN')
-        image_dir = os.path.join(dataset_dir, 'images')
-        if os.path.isdir(image_dir):
-            dataset_dir = image_dir
+        dataset_dir = _resolve_ood_image_root(args.root, 'SUN')
         testsetout = datasets.ImageFolder(root=dataset_dir, transform=preprocess)
     elif out_dataset == 'places365':
-        dataset_dir = os.path.join(args.root, 'Places')
-        image_dir = os.path.join(dataset_dir, 'images')
-        if os.path.isdir(image_dir):
-            dataset_dir = image_dir
+        dataset_dir = _resolve_ood_image_root(args.root, 'Places')
         testsetout = datasets.ImageFolder(root=dataset_dir, transform=preprocess)
     elif out_dataset == 'Texture':
         texture_dir = os.path.join(args.root, 'dtd', 'images')
@@ -131,3 +122,15 @@ def set_ood_loader_ImageNet(args, out_dataset, preprocess=None):
     testloaderOut = torch.utils.data.DataLoader(testsetout, batch_size=args.batch_size,
                                                 shuffle=False, num_workers=2)
     return testloaderOut
+
+
+def _resolve_ood_image_root(data_root, dataset_name):
+    dataset_dir = os.path.join(data_root, dataset_name)
+    image_dir = os.path.join(dataset_dir, 'images')
+    # Flat image sets need their parent as root so ImageFolder sees "images"
+    # as a class directory and recursively discovers the files beneath it.
+    if os.path.isdir(image_dir) and any(
+        entry.is_dir() for entry in os.scandir(image_dir)
+    ):
+        return image_dir
+    return dataset_dir
