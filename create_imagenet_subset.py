@@ -3,6 +3,7 @@ import shutil
 from tqdm import tqdm
 import argparse
 from pathlib import Path
+from utils.data_paths import imagenet_image_root
 
 
 def data_root():
@@ -17,7 +18,7 @@ if __name__ == "__main__":
     parser.add_argument('--in_dataset', default='ImageNet10', type=str,
                         choices=['ImageNet10', 'ImageNet20', 'ImageNet100'], help='in-distribution dataset')
     root = data_root()
-    imagenet_dir = root / "ImageNet1k" if (root / "ImageNet1k").exists() else root / "imagenet"
+    imagenet_dir = imagenet_image_root(str(root))
     parser.add_argument('--src-dir', default=str(imagenet_dir), type=str,
                         help='full path of ImageNet-1k')
     parser.add_argument('--dst-dir', default=str(root), type=str,

@@ -6,6 +6,7 @@ from dassl.data.datasets import DATASET_REGISTRY, Datum, DatasetBase
 from dassl.utils import listdir_nohidden, mkdir_if_missing
 
 from .oxford_pets import OxfordPets
+from utils.data_paths import imagenet_image_root
 
 
 @DATASET_REGISTRY.register()
@@ -15,11 +16,7 @@ class ImageNet(DatasetBase):
 
     def __init__(self, cfg):
         root = os.path.abspath(os.path.expanduser(cfg.DATASET.ROOT))
-        imagenet1k_dir = os.path.join(root, "ImageNet1k")
-        if os.path.isdir(imagenet1k_dir):
-            self.dataset_dir = imagenet1k_dir
-        else:
-            self.dataset_dir = os.path.join(root, self.dataset_dir)
+        self.dataset_dir = imagenet_image_root(root)
         images_dir = os.path.join(self.dataset_dir, "images")
         self.image_dir = images_dir if os.path.isdir(images_dir) else self.dataset_dir
         cache_dir = os.path.join(root, "agent_data", "iim-baseline", "imagenet")

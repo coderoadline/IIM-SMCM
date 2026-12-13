@@ -6,6 +6,7 @@ from torchvision.transforms import InterpolationMode
 
 import clip_w_local
 from clip_w_local import clip
+from utils.data_paths import imagenet_image_root
 
 
 def set_model_clip(cfg):
@@ -52,9 +53,7 @@ def set_val_loader(args, preprocess=None):
     ])
     kwargs = {'num_workers': 2, 'pin_memory': True}
     if args.in_dataset == "imagenet":
-        imagenet_dir = os.path.join(args.root, 'ImageNet1k')
-        if not os.path.isdir(imagenet_dir):
-            imagenet_dir = os.path.join(args.root, 'imagenet')
+        imagenet_dir = imagenet_image_root(args.root)
         val_loader = torch.utils.data.DataLoader(
             datasets.ImageFolder(os.path.join(imagenet_dir, 'val'), transform=preprocess),
             batch_size=args.batch_size, shuffle=False, **kwargs)

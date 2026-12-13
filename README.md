@@ -134,9 +134,13 @@ The overall file structure of file is as follows:
 
         |-- classnames.txt
 
-        |-- train/ # contains 1,000 folders like n01440764, n01443537, etc.
+        |-- images
 
-        |-- val/ # contains 1,000 folders like n01440764, n01443537, etc.
+            |-- train/ # contains 1,000 folders like n01440764, n01443537, etc.
+
+            |-- val/ # contains 1,000 folders like n01440764, n01443537, etc.
+
+    |-- ImageNet1k # alternatively contains train/ and val/ directly
 
     |-- imagenet100
 
