@@ -96,6 +96,7 @@ class ImageNet(DatasetBase):
                 folder = line[0]
                 classname = " ".join(line[1:])
                 classnames[folder] = classname
+                classnames.setdefault(classname, classname)
         return classnames
 
     def read_data(self, classnames, split_dir):
@@ -105,7 +106,7 @@ class ImageNet(DatasetBase):
 
         for label, folder in enumerate(folders):
             imnames = listdir_nohidden(os.path.join(split_dir, folder))
-            classname = classnames[folder]
+            classname = classnames.get(folder, folder)
             for imname in imnames:
                 impath = os.path.join(split_dir, folder, imname)
                 item = Datum(impath=impath, label=label, classname=classname)
