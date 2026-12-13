@@ -36,7 +36,12 @@ _MODELS = {
 }
 
 
-def _download(url: str, root: str = os.path.expanduser("~/.cache/clip")):
+def _download(url: str, root: str = None):
+    if root is None:
+        data_root = os.environ.get("MY_DATA")
+        if not data_root:
+            raise RuntimeError("MY_DATA must point to the shared dataset root")
+        root = os.path.join(data_root, "agent_data", "clip")
     os.makedirs(root, exist_ok=True)
     filename = os.path.basename(url)
 
