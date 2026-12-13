@@ -22,8 +22,15 @@ class ImageNet(DatasetBase):
             self.dataset_dir = os.path.join(root, self.dataset_dir)
         images_dir = os.path.join(self.dataset_dir, "images")
         self.image_dir = images_dir if os.path.isdir(images_dir) else self.dataset_dir
-        self.preprocessed = os.path.join(self.dataset_dir, "preprocessed.pkl")
-        self.split_fewshot_dir = os.path.join(self.dataset_dir, "split_fewshot")
+        cache_dir = os.path.join(root, "agent_data", "iim-baseline", "imagenet")
+        if not os.path.isdir(os.path.join(self.dataset_dir, "split_fewshot")):
+            self.split_fewshot_dir = os.path.join(cache_dir, "split_fewshot")
+        else:
+            self.split_fewshot_dir = os.path.join(self.dataset_dir, "split_fewshot")
+        if os.path.isfile(os.path.join(self.dataset_dir, "preprocessed.pkl")):
+            self.preprocessed = os.path.join(self.dataset_dir, "preprocessed.pkl")
+        else:
+            self.preprocessed = os.path.join(cache_dir, "preprocessed.pkl")
         mkdir_if_missing(self.split_fewshot_dir)
 
         if os.path.exists(self.preprocessed):
