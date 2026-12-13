@@ -5,7 +5,7 @@ if not data_root:
     raise RuntimeError("MY_DATA must point to the shared dataset root")
 
 imagenet_dir = os.path.join(data_root, "ImageNet1k")
-if not os.path.isdir(imagenet_dir):
+if not os.path.isfile(os.path.join(imagenet_dir, "classnames.txt")):
     imagenet_dir = os.path.join(data_root, "imagenet")
 
 with open(os.path.join(imagenet_dir, "classnames.txt")) as f:

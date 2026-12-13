@@ -20,7 +20,8 @@ class ImageNet(DatasetBase):
             self.dataset_dir = imagenet1k_dir
         else:
             self.dataset_dir = os.path.join(root, self.dataset_dir)
-        self.image_dir = os.path.join(self.dataset_dir, "images")
+        images_dir = os.path.join(self.dataset_dir, "images")
+        self.image_dir = images_dir if os.path.isdir(images_dir) else self.dataset_dir
         self.preprocessed = os.path.join(self.dataset_dir, "preprocessed.pkl")
         self.split_fewshot_dir = os.path.join(self.dataset_dir, "split_fewshot")
         mkdir_if_missing(self.split_fewshot_dir)
@@ -32,6 +33,8 @@ class ImageNet(DatasetBase):
                 test = preprocessed["test"]
         else:
             text_file = os.path.join(self.dataset_dir, "classnames.txt")
+            if not os.path.isfile(text_file):
+                text_file = os.path.join(root, "imagenet", "classnames.txt")
             classnames = self.read_classnames(text_file)
             train = self.read_data(classnames, "train")
             # Follow standard practice to perform evaluation on the val set

@@ -107,9 +107,9 @@ We use ImageNet-1K as the ID dataset.
 
 - Create a folder named `imagenet/` under `$MY_DATA` folder. `ImageNet1k/` is also supported.
 
-- Create `images/` under `imagenet/`.
+- Create `images/` under `imagenet/`. A root with `train/` and `val/` directly is also supported.
 
-- Download the dataset from the [official website](https://image-net.org/index.php) and extract the training and validation sets to `$DATA/imagenet/images`.
+- Download the dataset from the [official website](https://image-net.org/index.php) and extract the training and validation sets under `$MY_DATA/imagenet/images` or directly under `$MY_DATA/ImageNet1k`.
 
 
 Besides, we need to put `classnames.txt` under`imagenet/data` folder. This .txt file can be downloaded via https://drive.google.com/file/d/1-61f_ol79pViBFDG_IDlUQSwoLcn2XXF/view
