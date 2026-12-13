@@ -2,7 +2,7 @@
 # custom config
 TRAINER=IIM
 
-DATA="/data/ood/"
+DATA="${MY_DATA:?Set MY_DATA to the shared dataset root}"
 DATASET=$1
 CFG=$2  # config file
 SHOTS=$3   # number of shots (1, 2, 4, 8, 16) 4
@@ -31,4 +31,3 @@ do
     DATASET.SUBSAMPLE_CLASSES ${part}
 
 done
-

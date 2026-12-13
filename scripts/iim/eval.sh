@@ -3,7 +3,7 @@
 # custom config
 
 TRAINER=IIM
-DATA="/data/ood/"
+DATA="${MY_DATA:?Set MY_DATA to the shared dataset root}"
 
 DATASET=$1
 CFG=$2

@@ -2,15 +2,25 @@ import os
 import shutil
 from tqdm import tqdm
 import argparse
+from pathlib import Path
+
+
+def data_root():
+    value = os.environ.get("MY_DATA")
+    if not value:
+        raise RuntimeError("MY_DATA must point to the shared dataset root")
+    return Path(value)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Create ImageNet subset',
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('--in_dataset', default='ImageNet10', type=str,
                         choices=['ImageNet10', 'ImageNet20', 'ImageNet100'], help='in-distribution dataset')
-    parser.add_argument('--src-dir', default='/data/ood/imagenet/images', type=str,
+    root = data_root()
+    imagenet_dir = root / "ImageNet1k" if (root / "ImageNet1k").exists() else root / "imagenet"
+    parser.add_argument('--src-dir', default=str(imagenet_dir), type=str,
                         help='full path of ImageNet-1k')
-    parser.add_argument('--dst-dir', default='/data/ood', type=str,
+    parser.add_argument('--dst-dir', default=str(root), type=str,
                         help='root dir of in_dataset')
     args = parser.parse_args()
     dst_path = os.path.join(args.dst_dir, f"{args.in_dataset}")

@@ -98,14 +98,14 @@ python setup.py develop
 
 Please create a data folder and download the following ID and OOD datasets to the folder.
 
-For me, it is `/data/ood` (`DATA="/data/ood/"`)
+Set `MY_DATA` to the shared dataset root, for example `export MY_DATA=/path/to/data`.
 
 
 #### In-distribution Datasets
 
 We use ImageNet-1K as the ID dataset.
 
-- Create a folder named `imagenet/` under `/data/ood` folder.
+- Create a folder named `imagenet/` under `$MY_DATA` folder. `ImageNet1k/` is also supported.
 
 - Create `images/` under `imagenet/`.
 
@@ -128,7 +128,7 @@ The overall file structure of file is as follows:
 ```
 
 
-|--/data/ood
+|--$MY_DATA
 
     |-- imagenet
 

@@ -3,7 +3,7 @@
 # custom config
 
 TRAINER=ZeroShot
-DATA="/data/ood/"
+DATA="${MY_DATA:?Set MY_DATA to the shared dataset root}"
 CFG="null"
 
 DATASET=$1

@@ -15,7 +15,11 @@ class ImageNet(DatasetBase):
 
     def __init__(self, cfg):
         root = os.path.abspath(os.path.expanduser(cfg.DATASET.ROOT))
-        self.dataset_dir = os.path.join(root, self.dataset_dir)
+        imagenet1k_dir = os.path.join(root, "ImageNet1k")
+        if os.path.isdir(imagenet1k_dir):
+            self.dataset_dir = imagenet1k_dir
+        else:
+            self.dataset_dir = os.path.join(root, self.dataset_dir)
         self.image_dir = os.path.join(self.dataset_dir, "images")
         self.preprocessed = os.path.join(self.dataset_dir, "preprocessed.pkl")
         self.split_fewshot_dir = os.path.join(self.dataset_dir, "split_fewshot")

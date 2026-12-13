@@ -52,8 +52,11 @@ def set_val_loader(args, preprocess=None):
     ])
     kwargs = {'num_workers': 2, 'pin_memory': True}
     if args.in_dataset == "imagenet":
+        imagenet_dir = os.path.join(args.root, 'ImageNet1k')
+        if not os.path.isdir(imagenet_dir):
+            imagenet_dir = os.path.join(args.root, 'imagenet')
         val_loader = torch.utils.data.DataLoader(
-            datasets.ImageFolder(os.path.join(args.root, 'imagenet/val'), transform=preprocess),
+            datasets.ImageFolder(os.path.join(imagenet_dir, 'val'), transform=preprocess),
             batch_size=args.batch_size, shuffle=False, **kwargs)
         # 50000 print(len(datasets.ImageFolder(os.path.join(args.root, 'imagenet/val'), transform=preprocess)))
         # 128 print(args.batch_size)
@@ -95,13 +98,29 @@ def set_ood_loader_ImageNet(args, out_dataset, preprocess=None):
         normalize
     ])
     if out_dataset == 'iNaturalist':
-        testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'iNaturalist'), transform=preprocess)
+        dataset_dir = os.path.join(args.root, 'iNaturalist')
+        image_dir = os.path.join(dataset_dir, 'images')
+        if os.path.isdir(image_dir):
+            dataset_dir = image_dir
+        testsetout = datasets.ImageFolder(root=dataset_dir, transform=preprocess)
     elif out_dataset == 'SUN':
-        testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'SUN'), transform=preprocess)
+        dataset_dir = os.path.join(args.root, 'SUN')
+        image_dir = os.path.join(dataset_dir, 'images')
+        if os.path.isdir(image_dir):
+            dataset_dir = image_dir
+        testsetout = datasets.ImageFolder(root=dataset_dir, transform=preprocess)
     elif out_dataset == 'places365':
-        testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'Places'), transform=preprocess)
+        dataset_dir = os.path.join(args.root, 'Places')
+        image_dir = os.path.join(dataset_dir, 'images')
+        if os.path.isdir(image_dir):
+            dataset_dir = image_dir
+        testsetout = datasets.ImageFolder(root=dataset_dir, transform=preprocess)
     elif out_dataset == 'Texture':
-        testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'dtd', 'images'),
+        texture_dir = os.path.join(args.root, 'dtd', 'images')
+        nested_texture_dir = os.path.join(args.root, 'dtd', 'dtd', 'images')
+        if os.path.isdir(nested_texture_dir):
+            texture_dir = nested_texture_dir
+        testsetout = datasets.ImageFolder(root=texture_dir,
                                           transform=preprocess)
     elif out_dataset == 'imagenet20':
         testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'imagenet20', 'val'),
