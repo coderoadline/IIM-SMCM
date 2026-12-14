@@ -8,6 +8,8 @@ from time import monotonic
 import numpy as np
 import torch
 from torch.nn.functional import normalize
+from torch.utils.data import DataLoader, Dataset
+from dassl.utils import read_image
 
 from eval_ood_detection import setup_cfg, build_trainer, set_ood_loader_ImageNet
 from trainers.utils.score_function import S_MCM_Score
@@ -17,6 +19,20 @@ from utils.detection_util import get_measures
 SIZES = {'imagenet': 50000, 'iNaturalist': 10000, 'SUN': 10000,
          'places365': 10000, 'Texture': 5640}
 K = 50
+
+
+class SingleView(Dataset):
+    """The original test wrapper repeats the same deterministic transform 16 times."""
+    def __init__(self, dataset):
+        self.samples = dataset.data_source
+        self.transform = dataset.transform
+
+    def __len__(self):
+        return len(self.samples)
+
+    def __getitem__(self, index):
+        sample = self.samples[index]
+        return self.transform(read_image(sample.impath)), sample.label
 
 
 def top_mean(values):
@@ -120,12 +136,18 @@ def evaluate(args):
     all_scores = {}
     for dataset, size in SIZES.items():
         is_id = dataset == 'imagenet'
-        loader = trainer.test_loader if is_id else set_ood_loader_ImageNet(args, dataset)
+        original = trainer.test_loader if is_id else set_ood_loader_ImageNet(args, dataset)
+        source = SingleView(original.dataset) if is_id else original.dataset
+        loader = DataLoader(source, batch_size=original.batch_size, shuffle=False,
+                            num_workers=8, pin_memory=True)
         if len(loader.dataset) != size:
             raise ValueError(f'Unexpected {dataset} size {len(loader.dataset)}')
         batches = []
         for step, batch in enumerate(loader):
-            images = trainer.parse_batch_test(batch)[0] if is_id else batch[0].cuda()
+            images = batch[0].cuda()
+            if is_id and step == 0:
+                reference = trainer.parse_batch_test(next(iter(original)))[0]
+                torch.testing.assert_close(images, reference, rtol=0, atol=0)
             global_features, patches = model.zs_clip_model.visual(images.type(model.dtype))
             global_features = scale * normalize(global_features, dim=-1)
             patches = scale * normalize(patches, dim=-1)
