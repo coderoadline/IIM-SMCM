@@ -125,7 +125,7 @@ def evaluate(args):
             raise ValueError(f'Unexpected {dataset} size {len(loader.dataset)}')
         batches = []
         for step, batch in enumerate(loader):
-            images = batch['img'].cuda() if is_id else batch[0].cuda()
+            images = trainer.parse_batch_test(batch)[0] if is_id else batch[0].cuda()
             global_features, patches = model.zs_clip_model.visual(images.type(model.dtype))
             global_features = scale * normalize(global_features, dim=-1)
             patches = scale * normalize(patches, dim=-1)
