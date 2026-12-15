@@ -135,7 +135,7 @@ def verify_batch(model, images, logits, scores):
 
 
 @torch.no_grad()
-def evaluate(args):
+def evaluate(args, score_factory=None):
     trainer = build_trainer(config(args))
     directory = (args.models / f'common_{args.shot}shots' /
                  'numneg300_topk50_lamda5_div0.5' / f'seed{args.seed}_all')
@@ -143,6 +143,7 @@ def evaluate(args):
     model = trainer.model.eval()
     check_visual(model)
     banks = text_banks(model)
+    rescore = score_factory(trainer, model, args.shot) if score_factory else None
     scale = model.logit_scale.exp()
     permutation = torch.randperm(196, generator=torch.Generator().manual_seed(2026)).cuda()
     start = monotonic()
@@ -163,7 +164,8 @@ def evaluate(args):
                 reference = trainer.parse_batch_test(next(iter(original)))[0]
                 torch.testing.assert_close(images, reference, rtol=0, atol=0)
             global_features, patches = model.zs_clip_model.visual(images.type(model.dtype))
-            global_features = scale * normalize(global_features, dim=-1)
+            unit_features = normalize(global_features, dim=-1)
+            global_features = scale * unit_features
             patches = scale * normalize(patches, dim=-1)
             global_logits = (global_features @ banks['fixed']) / 100
             local = (patches @ banks['learned']) / 100
@@ -173,6 +175,8 @@ def evaluate(args):
             scores = score_batch(global_logits, local, negative, controls, permutation)
             if step == 0 and is_id:
                 verify_batch(model, images, (global_logits, local, negative), scores)
+            if rescore is not None:
+                scores = rescore(unit_features, scores)
             batches.append(torch.stack(list(scores.values())).cpu().numpy())
             if step % 50 == 0:
                 print(dataset, step, len(loader), round(monotonic() - start, 1), flush=True)
