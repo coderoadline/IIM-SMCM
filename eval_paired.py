@@ -49,6 +49,16 @@ def pair_score(global_score, forward, backward):
     return global_score + 2 * top_mean((forward * backward).sqrt())
 
 
+def pairing_controls(g, forward, backward):
+    # Pairing by rank preserves the two marginal top-k sets and ignores location.
+    a = forward.flatten(1).topk(K, dim=1).values
+    b = backward.flatten(1).topk(K, dim=1).values
+    return {
+        'rank_geometric': g + 2 * (a * b).sqrt().mean(1),
+        'paired_arithmetic': g + top_mean(forward + backward),
+    }
+
+
 def score_batch(global_logits, local, negative, controls, permutation):
     """All scores increase with ID confidence. Inputs are logits divided by 100."""
     g = global_logits.softmax(-1).amax(1)
@@ -74,11 +84,15 @@ def score_batch(global_logits, local, negative, controls, permutation):
         'paired_ID_reference': pair_score(g, forward, spatial(pos / mass)),
         'paired_permuted': pair_score(g, forward, spatial(pos / neg_mass[:, permutation])),
     }
+    scores.update(pairing_controls(g, forward, backward))
+    scores['repo_paired'] = pair_score(g, pos / mass, backward)
     for name, logits in controls.items():
         weights = logits.exp()
         r = g + top_mean(weights / weights.sum(2, keepdim=True))
         scores[name + '_R'] = r
         scores[name + '_S'] = r + top_mean(spatial(weights))
+        scores[name + '_paired'] = pair_score(g, weights / weights.sum(2, keepdim=True),
+                                              spatial(weights))
     return scores
 
 
