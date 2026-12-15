@@ -153,6 +153,8 @@ def evaluate(args, score_factory=None):
         is_id = dataset == 'imagenet'
         original = trainer.test_loader if is_id else set_ood_loader_ImageNet(args, dataset)
         source = SingleView(original.dataset) if is_id else original.dataset
+        if not is_id and getattr(args, 'matched_resize', False):
+            source.transform = trainer.test_loader.dataset.transform
         loader = DataLoader(source, batch_size=original.batch_size, shuffle=False,
                             num_workers=8, pin_memory=True)
         if len(loader.dataset) != size:

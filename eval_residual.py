@@ -69,6 +69,8 @@ if __name__ == '__main__':
     parser.add_argument('--seed', type=int, required=True)
     parser.add_argument('--models', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--matched-resize', action='store_true',
+                        help='Apply the ImageNet test transform to the OOD sets too')
     args = parser.parse_args()
     args.root = os.environ['MY_DATA']
     args.batch_size = 100
