@@ -44,56 +44,43 @@ def spatial(weights):
     return weights / weights.sum(1, keepdim=True) * (patches / classes)
 
 
-def pair_score(global_score, forward, backward):
-    # The geometric mean rewards support for the same patch and class.
-    return global_score + 2 * top_mean((forward * backward).sqrt())
-
-
-def pairing_controls(g, forward, backward):
-    # Pairing by rank preserves the two marginal top-k sets and ignores location.
-    a = forward.flatten(1).topk(K, dim=1).values
-    b = backward.flatten(1).topk(K, dim=1).values
-    return {
-        'rank_geometric': g + 2 * (a * b).sqrt().mean(1),
-        'paired_arithmetic': g + top_mean(forward + backward),
-    }
-
-
-def score_batch(global_logits, local, negative, controls, permutation):
-    """All scores increase with ID confidence. Inputs are logits divided by 100."""
-    g = global_logits.softmax(-1).amax(1)
+def score_batch(global_logits, local, negative, permutation):
+    """Evaluate class alignment and its controls on identical logits."""
+    probabilities = global_logits.softmax(-1)
+    global_max = probabilities.amax(1)
     pos = local.exp()
-    neg = negative.exp()
     mass = pos.sum(2, keepdim=True)
-    neg_mass = neg.sum(2, keepdim=True)
-    forward = pos / (mass + neg_mass)
+    forward = pos / (mass + negative.exp().sum(2, keepdim=True))
     backward = spatial(pos)
-    repo_r = g + top_mean(pos / mass)
-    paper_r = g + top_mean(forward)
-    # A shared nuisance shift cancels between each class and its local null.
-    # The constant negative-bank size cancels under spatial normalization.
-    matched = spatial(pos / neg_mass)
-    scores = {
-        'repo_R': repo_r,
-        'repo_S': repo_r + top_mean(backward),
-        'paper_R': paper_r,
-        'paper_S': paper_r + top_mean(backward),
-        'pair_only': pair_score(g, forward, backward),
-        'reference_only': paper_r + top_mean(matched),
-        'paired_reference': pair_score(g, forward, matched),
-        'paired_ID_reference': pair_score(g, forward, spatial(pos / mass)),
-        'paired_permuted': pair_score(g, forward, spatial(pos / neg_mass[:, permutation])),
+    evidence = 2 * (forward * backward).sqrt()
+    local_top = evidence.flatten(1).topk(K, dim=1)
+    classes = local_top.indices % probabilities.shape[1]
+    base = global_max + local_top.values.mean(1)
+    joint = top_mean(evidence + probabilities.unsqueeze(1))
+    fixed = (local_top.values + probabilities.gather(1, classes)).mean(1)
+    if (joint > base + 1e-8).any() or (fixed > joint + 1e-8).any():
+        raise ValueError('Invalid class alignment penalty')
+
+    # Force a single class for all K patches, or relax the class constraint
+    # by using the midpoint of independent and joint evidence.
+    class_top = evidence.topk(K, dim=1).values.mean(1)
+    coherent = (probabilities + class_top).amax(1)
+    shuffled = probabilities[:, permutation].unsqueeze(1)
+    return {
+        'repo_S': global_max + top_mean(pos / mass) + top_mean(backward),
+        'paper_S': global_max + top_mean(forward) + top_mean(backward),
+        'pair_only': base,
+        'joint': joint,
+        'fixed_indices': fixed,
+        'shuffled': top_mean(evidence + shuffled),
+        'class_independent': global_max + class_top.amax(1),
+        'one_class': coherent,
+        'soft_joint': (base + joint) / 2,
+        'soft_one_class': (base + coherent) / 2,
+        'local_only': local_top.values.mean(1),
+        'local_joint': top_mean(evidence + 0.5 * probabilities.unsqueeze(1)),
+        'global_joint': top_mean(evidence + 2 * probabilities.unsqueeze(1)),
     }
-    scores.update(pairing_controls(g, forward, backward))
-    scores['repo_paired'] = pair_score(g, pos / mass, backward)
-    for name, logits in controls.items():
-        weights = logits.exp()
-        r = g + top_mean(weights / weights.sum(2, keepdim=True))
-        scores[name + '_R'] = r
-        scores[name + '_S'] = r + top_mean(spatial(weights))
-        scores[name + '_paired'] = pair_score(g, weights / weights.sum(2, keepdim=True),
-                                              spatial(weights))
-    return scores
 
 
 def text_banks(model):
@@ -103,8 +90,6 @@ def text_banks(model):
         'fixed': frozen(fixed, model.global_tokenized_prompts),
         'learned': trained(learned, model.local_tokenized_prompts),
         'negative': trained(negative, model.neg_tokenized_prompts),
-        'context_only': frozen(learned, model.local_tokenized_prompts),
-        'projection_only': trained(fixed, model.global_tokenized_prompts),
     }
     return {key: normalize(value).t() for key, value in banks.items()}
 
@@ -144,7 +129,7 @@ def evaluate(args):
     check_visual(model)
     banks = text_banks(model)
     scale = model.logit_scale.exp()
-    permutation = torch.randperm(196, generator=torch.Generator().manual_seed(2026)).cuda()
+    permutation = torch.randperm(1000, generator=torch.Generator().manual_seed(2026)).cuda()
     start = monotonic()
     args.output.mkdir(parents=True, exist_ok=True)
     all_scores = {}
@@ -168,9 +153,7 @@ def evaluate(args):
             global_logits = (global_features @ banks['fixed']) / 100
             local = (patches @ banks['learned']) / 100
             negative = (patches @ banks['negative']) / 100
-            controls = {key: (patches @ banks[key]) / 100
-                        for key in ('fixed', 'context_only', 'projection_only')}
-            scores = score_batch(global_logits, local, negative, controls, permutation)
+            scores = score_batch(global_logits, local, negative, permutation)
             if step == 0 and is_id:
                 verify_batch(model, images, (global_logits, local, negative), scores)
             batches.append(torch.stack(list(scores.values())).cpu().numpy())
