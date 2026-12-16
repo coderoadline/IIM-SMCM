@@ -6,6 +6,7 @@ from torchvision.transforms import InterpolationMode
 
 import clip_w_local
 from clip_w_local import clip
+from utils.data_paths import imagenet_image_root
 
 
 def set_model_clip(cfg):
@@ -52,8 +53,9 @@ def set_val_loader(args, preprocess=None):
     ])
     kwargs = {'num_workers': 2, 'pin_memory': True}
     if args.in_dataset == "imagenet":
+        imagenet_dir = imagenet_image_root(args.root)
         val_loader = torch.utils.data.DataLoader(
-            datasets.ImageFolder(os.path.join(args.root, 'imagenet/val'), transform=preprocess),
+            datasets.ImageFolder(os.path.join(imagenet_dir, 'val'), transform=preprocess),
             batch_size=args.batch_size, shuffle=False, **kwargs)
         # 50000 print(len(datasets.ImageFolder(os.path.join(args.root, 'imagenet/val'), transform=preprocess)))
         # 128 print(args.batch_size)
@@ -95,13 +97,20 @@ def set_ood_loader_ImageNet(args, out_dataset, preprocess=None):
         normalize
     ])
     if out_dataset == 'iNaturalist':
-        testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'iNaturalist'), transform=preprocess)
+        dataset_dir = _resolve_ood_image_root(args.root, 'iNaturalist')
+        testsetout = datasets.ImageFolder(root=dataset_dir, transform=preprocess)
     elif out_dataset == 'SUN':
-        testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'SUN'), transform=preprocess)
+        dataset_dir = _resolve_ood_image_root(args.root, 'SUN')
+        testsetout = datasets.ImageFolder(root=dataset_dir, transform=preprocess)
     elif out_dataset == 'places365':
-        testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'Places'), transform=preprocess)
+        dataset_dir = _resolve_ood_image_root(args.root, 'Places')
+        testsetout = datasets.ImageFolder(root=dataset_dir, transform=preprocess)
     elif out_dataset == 'Texture':
-        testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'dtd', 'images'),
+        texture_dir = os.path.join(args.root, 'dtd', 'images')
+        nested_texture_dir = os.path.join(args.root, 'dtd', 'dtd', 'images')
+        if os.path.isdir(nested_texture_dir):
+            texture_dir = nested_texture_dir
+        testsetout = datasets.ImageFolder(root=texture_dir,
                                           transform=preprocess)
     elif out_dataset == 'imagenet20':
         testsetout = datasets.ImageFolder(root=os.path.join(args.root, 'imagenet20', 'val'),
@@ -113,3 +122,15 @@ def set_ood_loader_ImageNet(args, out_dataset, preprocess=None):
     testloaderOut = torch.utils.data.DataLoader(testsetout, batch_size=args.batch_size,
                                                 shuffle=False, num_workers=2)
     return testloaderOut
+
+
+def _resolve_ood_image_root(data_root, dataset_name):
+    dataset_dir = os.path.join(data_root, dataset_name)
+    image_dir = os.path.join(dataset_dir, 'images')
+    # Flat image sets need their parent as root so ImageFolder sees "images"
+    # as a class directory and recursively discovers the files beneath it.
+    if os.path.isdir(image_dir) and any(
+        entry.is_dir() for entry in os.scandir(image_dir)
+    ):
+        return image_dir
+    return dataset_dir

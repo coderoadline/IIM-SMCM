@@ -6,6 +6,7 @@ from dassl.data.datasets import DATASET_REGISTRY, Datum, DatasetBase
 from dassl.utils import listdir_nohidden, mkdir_if_missing
 
 from .oxford_pets import OxfordPets
+from utils.data_paths import imagenet_image_root
 
 
 @DATASET_REGISTRY.register()
@@ -15,10 +16,19 @@ class ImageNet(DatasetBase):
 
     def __init__(self, cfg):
         root = os.path.abspath(os.path.expanduser(cfg.DATASET.ROOT))
-        self.dataset_dir = os.path.join(root, self.dataset_dir)
-        self.image_dir = os.path.join(self.dataset_dir, "images")
-        self.preprocessed = os.path.join(self.dataset_dir, "preprocessed.pkl")
-        self.split_fewshot_dir = os.path.join(self.dataset_dir, "split_fewshot")
+        self.dataset_dir = imagenet_image_root(root)
+        images_dir = os.path.join(self.dataset_dir, "images")
+        self.image_dir = images_dir if os.path.isdir(images_dir) else self.dataset_dir
+        cache_key = os.path.relpath(self.dataset_dir, root).replace(os.sep, "_")
+        cache_dir = os.path.join(root, "agent_data", "iim-baseline", cache_key)
+        if not os.path.isdir(os.path.join(self.dataset_dir, "split_fewshot")):
+            self.split_fewshot_dir = os.path.join(cache_dir, "split_fewshot")
+        else:
+            self.split_fewshot_dir = os.path.join(self.dataset_dir, "split_fewshot")
+        if os.path.isfile(os.path.join(self.dataset_dir, "preprocessed.pkl")):
+            self.preprocessed = os.path.join(self.dataset_dir, "preprocessed.pkl")
+        else:
+            self.preprocessed = os.path.join(cache_dir, "preprocessed.pkl")
         mkdir_if_missing(self.split_fewshot_dir)
 
         if os.path.exists(self.preprocessed):
@@ -28,6 +38,8 @@ class ImageNet(DatasetBase):
                 test = preprocessed["test"]
         else:
             text_file = os.path.join(self.dataset_dir, "classnames.txt")
+            if not os.path.isfile(text_file):
+                text_file = os.path.join(root, "imagenet", "classnames.txt")
             classnames = self.read_classnames(text_file)
             train = self.read_data(classnames, "train")
             # Follow standard practice to perform evaluation on the val set
@@ -89,6 +101,7 @@ class ImageNet(DatasetBase):
                 folder = line[0]
                 classname = " ".join(line[1:])
                 classnames[folder] = classname
+                classnames.setdefault(classname, classname)
         return classnames
 
     def read_data(self, classnames, split_dir):
@@ -98,7 +111,7 @@ class ImageNet(DatasetBase):
 
         for label, folder in enumerate(folders):
             imnames = listdir_nohidden(os.path.join(split_dir, folder))
-            classname = classnames[folder]
+            classname = classnames.get(folder, folder)
             for imname in imnames:
                 impath = os.path.join(split_dir, folder, imname)
                 item = Datum(impath=impath, label=label, classname=classname)

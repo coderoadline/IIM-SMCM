@@ -7,11 +7,7 @@ from dassl.utils import setup_logger, set_random_seed, collect_env_info
 from dassl.config import get_cfg_default
 from dassl.engine import build_trainer
 from utils.train_eval_util import set_val_loader
-import trainers.localprompt
-import trainers.prosimo
-# import trainers.prosimohyper
 import datasets.imagenet
-import trainers.locoop
 import trainers.iim
 import os
 
@@ -236,4 +232,3 @@ if __name__ == "__main__":
     print("finished!!!!!!!!!!!!!!!!!!!!")
     os._exit(0)
     # sys.exit(0)
-

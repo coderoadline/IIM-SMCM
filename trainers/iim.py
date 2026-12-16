@@ -201,8 +201,8 @@ class CustomCLIP(nn.Module):
 
     def div_loss(self, text_features):
         num = text_features.shape[0]
-        loss_div = torch.nn.functional.cosine_similarity(text_features[None, :, :],  # 1 300 512 ; 300, 1, 512
-                                                         text_features[:, None, :], dim=-1)
+        text_features = torch.nn.functional.normalize(text_features, dim=-1)
+        loss_div = text_features @ text_features.t()
         loss_div = torch.sum(loss_div, dim=-1) / num
         loss_div = torch.sum(loss_div, dim=-1) / (num - 1)
         return loss_div

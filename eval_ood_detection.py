@@ -8,11 +8,7 @@ from dassl.engine import build_trainer
 import numpy as np
 from utils.train_eval_util import set_val_loader, set_ood_loader_ImageNet
 from utils.detection_util import get_and_print_results
-from utils.plot_util import plot_distribution
-import trainers.localprompt
-import trainers.prosimo
 import trainers.iim
-import trainers.locoop  # import trainers.prosimohyper
 import datasets.imagenet
 import os
 

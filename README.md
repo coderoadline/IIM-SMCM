@@ -98,18 +98,18 @@ python setup.py develop
 
 Please create a data folder and download the following ID and OOD datasets to the folder.
 
-For me, it is `/data/ood` (`DATA="/data/ood/"`)
+Set `MY_DATA` to the shared dataset root, for example `export MY_DATA=/path/to/data`.
 
 
 #### In-distribution Datasets
 
 We use ImageNet-1K as the ID dataset.
 
-- Create a folder named `imagenet/` under `/data/ood` folder.
+- Create a folder named `imagenet/` under `$MY_DATA` folder. `ImageNet1k/` is also supported.
 
-- Create `images/` under `imagenet/`.
+- Create `images/` under `imagenet/`. A root with `train/` and `val/` directly is also supported.
 
-- Download the dataset from the [official website](https://image-net.org/index.php) and extract the training and validation sets to `$DATA/imagenet/images`.
+- Download the dataset from the [official website](https://image-net.org/index.php) and extract the training and validation sets under `$MY_DATA/imagenet/images` or directly under `$MY_DATA/ImageNet1k`.
 
 
 Besides, we need to put `classnames.txt` under`imagenet/data` folder. This .txt file can be downloaded via https://drive.google.com/file/d/1-61f_ol79pViBFDG_IDlUQSwoLcn2XXF/view
@@ -128,15 +128,19 @@ The overall file structure of file is as follows:
 ```
 
 
-|--/data/ood
+|--$MY_DATA
 
     |-- imagenet
 
         |-- classnames.txt
 
-        |-- train/ # contains 1,000 folders like n01440764, n01443537, etc.
+        |-- images
 
-        |-- val/ # contains 1,000 folders like n01440764, n01443537, etc.
+            |-- train/ # contains 1,000 folders like n01440764, n01443537, etc.
+
+            |-- val/ # contains 1,000 folders like n01440764, n01443537, etc.
+
+    |-- ImageNet1k # alternatively contains train/ and val/ directly
 
     |-- imagenet100
 
